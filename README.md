@@ -4,7 +4,7 @@ A reusable project template for [Claude Code](https://claude.ai/claude-code) wit
 
 > **Docs live elsewhere.** This repo is the *bootstrap artifact* — the thing you clone to start a project. The architecture guides, spec-driven-development walkthrough, multi-model review docs, and the decision records behind all of it live in **[Sierra-Code-Co/claude-workflows](https://github.com/Sierra-Code-Co/claude-workflows)**. Start there if you want to understand the system; start here if you want a new project.
 >
-> **Personal skills live there too.** This template carries the *project* skills (the `speckit-*` chain, `/review-plan`, `/ship`, `/feature`). Skills that follow a person across every project, such as the writing check, are published from claude-workflows as a Claude Code plugin list and as Microsoft 365 Copilot upload zips: `/plugin marketplace add Sierra-Code-Co/claude-workflows`, then `/plugin install writing-check@sierra-code-co`. See its [installing-skills guide](https://github.com/Sierra-Code-Co/claude-workflows/blob/main/docs/installing-skills.md).
+> **Personal skills live there too.** This template carries the *project* skills (the `speckit-*` chain, `/review-plan`, `/scc-ship`, `/feature`). Skills that follow a person across every project, such as the writing check, are published from claude-workflows as a Claude Code plugin list and as Microsoft 365 Copilot upload zips: `/plugin marketplace add Sierra-Code-Co/claude-workflows`, then `/plugin install writing-check@sierra-code-co`. See its [installing-skills guide](https://github.com/Sierra-Code-Co/claude-workflows/blob/main/docs/installing-skills.md).
 
 ## What's Included
 
@@ -15,7 +15,7 @@ A reusable project template for [Claude Code](https://claude.ai/claude-code) wit
 | `.specify/` | Spec Kit (dependency) | Scripts, templates, and memory for spec-driven development |
 | `.claude/skills/speckit-*` | Spec Kit (dependency) | Spec-driven development commands |
 | `.claude/skills/feature/` | Custom | Full workflow orchestrator (orient, research, specify, plan, review, implement, ship) |
-| `.claude/skills/ship/` | Custom | Shipping mechanics as a standalone skill — self-review checklist, unpiped gates, PR, batched review round, merge, per-project promote/verify. `/feature` Phase 6 delegates here; use directly for small fixes that don't need the spec ceremony. |
+| `.claude/skills/scc-ship/` | Custom | Shipping mechanics as a standalone skill — self-review checklist, unpiped gates, PR, batched review round, merge, per-project promote/verify. `/feature` Phase 6 delegates here; use directly for small fixes that don't need the spec ceremony. Named `ship` until 2026-11-30; renamed because Claude Code's built-in `/ship` opens and watches a PR but never merges it. |
 | `.claude/skills/review-plan/` | Custom | Multi-model peer review gate |
 | `scripts/review-plan.sh` | Custom | Sends plans to OpenAI gpt-5.3-codex, Gemini 2.5 Pro for peer review |
 | `scripts/install_office_skills.sh` | Custom | Installs Anthropic's official `docx` / `pptx` / `xlsx` skills so Claude Code can generate Word, PowerPoint, and Excel artifacts directly. Re-fetches from upstream (skills are non-redistributable per their LICENSE.txt). |
@@ -123,7 +123,7 @@ Phase 3: Specify    → /speckit-specify — write the feature spec
 Phase 4: Plan       → /speckit-plan + /speckit-tasks — architecture + task breakdown
 Phase 4.5: Review   → /review-plan — multi-model peer review (GREEN/YELLOW/RED)
 Phase 5: Implement  → /speckit-implement — TDD execution
-Phase 6: Ship       → /ship — gates, PR, batched review, merge; promote/verify if the project defines a pipeline
+Phase 6: Ship       → /scc-ship — gates, PR, batched review, merge; promote/verify if the project defines a pipeline
 ```
 
 ## Updating Spec Kit

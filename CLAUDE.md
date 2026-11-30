@@ -37,7 +37,7 @@ See `.env.example` for required environment variables (if applicable).
   for the PR that shipped them, and long-lived branches (`main`, `staging`) must never
   be deleted — never pass `--delete-branch` to `gh pr merge`. This line said "delete
   the feature branch after merge" until 2026-08-31, which contradicted
-  `.claude/skills/ship/SKILL.md`; a repo cannot hold both rules and have either mean
+  `.claude/skills/scc-ship/SKILL.md` (then `ship/`); a repo cannot hold both rules and have either mean
   anything, and CodeRabbit flagged the pair.
 
 ## Testing & Verification

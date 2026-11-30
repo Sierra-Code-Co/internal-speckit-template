@@ -327,11 +327,11 @@ case_run "rule B: space-separated key refused" 1 "spelling" f_spaced_key
 
 f_ship_underscore_only() {
   baseline "$1"
-  # The exemption must not be satisfiable by an inert spelling either: /ship here
+  # The exemption must not be satisfiable by an inert spelling either: /scc-ship here
   # is model-invocable, and merge, push and deploy are what that exempts.
-  make_skill "$1" "ship" "name: ship\ndisable_model_invocation: true"
+  make_skill "$1" "scc-ship" "name: scc-ship\ndisable_model_invocation: true"
 }
-case_run "ship exemption is NOT satisfied by an underscored key" 1 "spelling" f_ship_underscore_only
+case_run "scc-ship exemption is NOT satisfied by an underscored key" 1 "spelling" f_ship_underscore_only
 
 # ---------------------------------------------------------------------------
 # Frontmatter only — a documented example in the BODY is prose, not config.
@@ -378,36 +378,55 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-# The /ship exemption is a CLAIM about the file, so it gets verified.
+# The /scc-ship exemption is a CLAIM about the file, so it gets verified.
 # ---------------------------------------------------------------------------
 
 f_ship_true() {
   baseline "$1"
-  make_skill "$1" "ship" "name: ship\ndisable-model-invocation: true"
+  make_skill "$1" "scc-ship" "name: scc-ship\ndisable-model-invocation: true"
 }
-case_run "ship with true is exempt and verified" 0 "exempt: ship" f_ship_true
+case_run "scc-ship with true is exempt and verified" 0 "exempt: scc-ship" f_ship_true
 
 f_ship_false() {
   baseline "$1"
-  make_skill "$1" "ship" "name: ship\ndisable-model-invocation: false"
+  make_skill "$1" "scc-ship" "name: scc-ship\ndisable-model-invocation: false"
 }
-case_run "ship with false fails (exemption not satisfied)" 1 "listed in KEEP_DISABLED" f_ship_false
+case_run "scc-ship with false fails (exemption not satisfied)" 1 "listed in KEEP_DISABLED" f_ship_false
 
 f_ship_missing_key() {
   baseline "$1"
-  make_skill "$1" "ship" "name: ship\ndescription: no flag"
+  make_skill "$1" "scc-ship" "name: scc-ship\ndescription: no flag"
 }
-case_run "ship with no key fails" 1 "listed in KEEP_DISABLED" f_ship_missing_key
+case_run "scc-ship with no key fails" 1 "listed in KEEP_DISABLED" f_ship_missing_key
 
 f_ship_indented_only() {
   baseline "$1"
   # The round-two finding, stated as a fixture: the exemption was satisfied by an
   # indented key nested under `metadata:` while the ROOT key was absent, so merge,
   # push and deploy were model-invocable and the script said they were not.
-  make_skill "$1" "ship" \
-    "name: ship\nmetadata:\n  disable-model-invocation: true"
+  make_skill "$1" "scc-ship" \
+    "name: scc-ship\nmetadata:\n  disable-model-invocation: true"
 }
-case_run "ship exemption is NOT satisfied by an indented key" 1 "Indentation is not cosmetic" f_ship_indented_only
+case_run "scc-ship exemption is NOT satisfied by an indented key" 1 "Indentation is not cosmetic" f_ship_indented_only
+
+# ---------------------------------------------------------------------------
+# A leftover folder under the RETIRED name `ship` is refused and left untouched.
+# Without the refusal it is an ordinary non-exempt skill carrying `true`, so the
+# script flips it and the old merge/push/deploy skill becomes model-invocable.
+# ---------------------------------------------------------------------------
+
+f_retired_ship_left_behind() {
+  baseline "$1"
+  make_skill "$1" "scc-ship" "name: scc-ship\ndisable-model-invocation: true"
+  make_skill "$1" "ship" "name: ship\ndisable-model-invocation: true"
+  echo "$1/.claude/skills/ship/SKILL.md" > "$TMP/retired-check-path"
+}
+case_run "a leftover retired ship folder fails" 1 "it was renamed scc-ship" f_retired_ship_left_behind
+if [ -f "$TMP/retired-check-path" ] && grep -qxF "disable-model-invocation: true" "$(cat "$TMP/retired-check-path")"; then
+  passed=$((passed + 1)); echo "  ok    the retired ship folder was not flipped to model-invocable"
+else
+  failed=$((failed + 1)); echo "  FAIL  the retired ship folder was rewritten (merge skill now model-invocable)"
+fi
 
 echo ""
 echo "$passed passed, $failed failed"

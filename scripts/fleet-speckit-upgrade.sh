@@ -160,7 +160,7 @@ for repo in "${FLEET[@]}"; do
     # Assert the fleet's skill-invocation state over the whole re-vendored
     # skills dir. A `specify init --force` rewrites every speckit skill from
     # upstream, so whatever the repo had here is gone and this is the step that
-    # puts it back. The desired state and the /ship exemption live in that
+    # puts it back. The desired state and the /scc-ship exemption live in that
     # script and nowhere else; this one only calls it and propagates its exit.
     #
     # It is the TEMPLATE's copy, deliberately: a fleet repo may be carrying an

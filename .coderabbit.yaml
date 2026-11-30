@@ -75,7 +75,7 @@ reviews:
         now asserts upstream's `false` instead, via
         scripts/assert-skill-invocation.sh. So a `true` in one of these
         files IS a finding: it means the assert step was skipped or the
-        file was hand-edited. `/ship` is the one declared exception and is
+        file was hand-edited. `/scc-ship` is the one declared exception and is
         not vendored.
 
     - path: 'scripts/assert-skill-invocation.sh'
