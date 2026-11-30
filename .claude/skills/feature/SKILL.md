@@ -80,4 +80,4 @@ Present findings to user. This step has repeatedly prevented bad architectural d
 
 ## Phase 6: Ship
 
-Run `/ship` — the shipping mechanics (CodeRabbit-style self-review checklist, unpiped gates, PR, batched review round, merge, per-project promote/verify) live in that skill as the single source of truth. Do not inline-duplicate its steps here; if shipping behavior needs to change, change `/ship`.
+Run `/scc-ship` — the shipping mechanics (CodeRabbit-style self-review checklist, unpiped gates, PR, batched review round, merge, per-project promote/verify) live in that skill as the single source of truth. Do not inline-duplicate its steps here; if shipping behavior needs to change, change `/scc-ship`. This is not Claude Code's built-in `/ship`, which never merges and cannot be started by a skill.

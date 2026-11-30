@@ -1,5 +1,5 @@
 ---
-name: "ship"
+name: "scc-ship"
 description: "Ship the current change: CodeRabbit-style self-review, unpiped gates, PR, batched review round, merge, per-project promote/verify. The shipping half of /feature, usable standalone for small fixes."
 argument-hint: "Optionally describe the change being shipped"
 compatibility: "Git repo with a remote, a PR system (GitHub), and CI; promote/verify steps are read from the project's CLAUDE.md (stops at merge if none defined)"
@@ -8,12 +8,17 @@ metadata:
   source: "claude-code-template"
 user-invocable: true
 # The fleet default became `false` on 2026-08-28 — a skill Claude cannot reach is
-# a skill Claude will not use when it should. /ship is the one declared
+# a skill Claude will not use when it should. /scc-ship is the one declared
 # exception, and stays slash-command-only: it merges PRs, pushes branches, and
 # runs a project's promote/deploy steps. Those are externally visible and hard to
 # reverse, which is the one category that must not fire on a model's judgement
 # that the moment looked right. Enforced by scripts/assert-skill-invocation.sh
 # (KEEP_DISABLED), which carries the same reason.
+#
+# Named `ship` until 2026-11-30. Claude Code then gained a built-in /ship that
+# opens and watches a PR but is told never to merge it, so one name meant
+# "merges and promotes" or "never merges" depending on which skill a repo
+# resolved. The `scc-` (Sierra Code Co.) prefix is one a built-in cannot take.
 disable-model-invocation: true
 ---
 
@@ -21,7 +26,7 @@ disable-model-invocation: true
 
 Drive the current change from working tree to merged — and promoted, where the project defines a pipeline. Two entry paths, identical steps:
 
-- **Standalone** (`/ship`): small fixes and chores that don't need the spec ceremony.
+- **Standalone** (`/scc-ship`): small fixes and chores that don't need the spec ceremony.
 - **From `/feature`**: Phase 6 delegates here. Shipping mechanics live in THIS skill only — if shipping behavior needs to change, change it here, not in `/feature`.
 
 ## Phase 0: Preflight
@@ -50,7 +55,7 @@ Walk the diff against these patterns before opening the PR. Each PR-side review 
 
 ## Phase 3: Commit + PR
 
-1. Stage and commit the change (`git push` sends commits, not working-tree edits — standalone `/ship` starts from an uncommitted tree). Verify the tree is clean after committing.
+1. Stage and commit the change (`git push` sends commits, not working-tree edits — standalone `/scc-ship` starts from an uncommitted tree). Verify the tree is clean after committing.
 2. **Now** run the local review gate, after the commit and before the push — the PR-side review is the safety net, not the first pass. Both legs, in this order:
 
    ```bash
@@ -157,7 +162,7 @@ Walk the diff against these patterns before opening the PR. Each PR-side review 
    - **Everything else** (lint, and CodeRabbit's findings) gets a normal follow-up commit on this branch before the push.
 
    **Then re-run step 2 against the new HEAD.** The gate reviewed the pre-fix commit, so a follow-up commit is unreviewed code by definition — and a fix commit is a normal place to add a file, paste a credential, or regress something the first pass cleared. Repeat until a run over the final HEAD is clean. That is also the honest answer to "the gate passed": it passed on the commit you are pushing, not on an earlier one.
-4. Push the branch and open a PR against the project's **PR target**, which is not always the default branch: the base the project's CLAUDE.md (or its `/feature` skill) names for feature work — e.g. `staging` on repos where `staging → main` is a separate promotion — else the default branch. Standalone `/ship` runs follow the same rule; never target `main` just because it is the default. This is the same value as `BASE` in step 2, so a wrong answer here also means the gate diffed the wrong range and passed on it.
+4. Push the branch and open a PR against the project's **PR target**, which is not always the default branch: the base the project's CLAUDE.md (or its `/feature` skill) names for feature work — e.g. `staging` on repos where `staging → main` is a separate promotion — else the default branch. Standalone `/scc-ship` runs follow the same rule; never target `main` just because it is the default. This is the same value as `BASE` in step 2, so a wrong answer here also means the gate diffed the wrong range and passed on it.
 5. Wait for CI green. Poll on a paced loop; don't block synchronously.
 
 ## Phase 4: Review round — batched

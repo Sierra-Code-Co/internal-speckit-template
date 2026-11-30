@@ -38,11 +38,25 @@
 # repairs it names, one `flipped:` line per file, so a run is never silent about
 # having changed the tree.
 #
-# Usage:  scripts/assert-skill-invocation.sh [REPO_ROOT]
+# Usage:  scripts/assert-skill-invocation.sh [--retired-only] [REPO_ROOT]
 # Exit:   0 every skill asserts false in frontmatter (or is verified exempt)
-#         1 a file's frontmatter is wrong/ambiguous/absent, or no skills found
+#         1 a file's frontmatter is wrong/ambiguous/absent, a retired skill
+#           folder is present, or no skills found
 #         2 a required tool is missing
+#
+# --retired-only checks for a folder under a retired skill name and nothing
+# else, and never writes. setup.sh and fleet-speckit-upgrade.sh call it BEFORE
+# they change anything: the full run below also refuses such a folder, but both
+# callers reach it only after `specify init` has re-vendored the tree (and, in
+# the fleet script, after the upgrade branch exists), so the refusal used to
+# arrive with the repo already half-changed. CodeRabbit caught the ordering.
 set -euo pipefail
+
+RETIRED_ONLY=0
+if [ "${1:-}" = "--retired-only" ]; then
+  RETIRED_ONLY=1
+  shift
+fi
 
 REPO_ROOT="${1:-$(git rev-parse --show-toplevel)}"
 SKILLS_DIR="$REPO_ROOT/.claude/skills"
@@ -51,13 +65,41 @@ SKILLS_DIR="$REPO_ROOT/.claude/skills"
 # needs a stated reason, right here, and the same reason in the skill's own
 # frontmatter comment so it survives being read out of context.
 #
-#   ship — merges PRs, pushes branches, and runs a project's promote/deploy
+#   scc-ship (named `ship` until 2026-11-30, when Claude Code gained a built-in
+#     /ship) — merges PRs, pushes branches, and runs a project's promote/deploy
 #     steps. Every one of those is externally visible and hard to reverse, which
 #     is the one category that should never fire on a model's judgement that the
 #     moment looked right. This reason was already recorded in
 #     a downstream project's setup.sh before this script existed; it is honoured
 #     rather than overridden, and it is the only exception.
-KEEP_DISABLED=(ship)
+KEEP_DISABLED=(scc-ship)
+
+# Skill directory names that were RENAMED and must no longer exist. A leftover
+# copy is refused, never processed: `ship` is no longer in KEEP_DISABLED, so the
+# flip below would rewrite a stale .claude/skills/ship to
+# `disable-model-invocation: false` and make the old merge/push/deploy skill
+# model-invocable, under the same name as Claude Code's built-in /ship.
+# Format: "<old>:<new>".
+RETIRED=("ship:scc-ship")
+
+refuse_retired() {  # $1 old name, $2 new name
+  echo "ERROR: .claude/skills/$1 is a retired skill name; it was renamed $2." >&2
+  echo "       Left untouched. Delete the $1 folder (install $2 from the" >&2
+  echo "       template if it is missing), then re-run." >&2
+}
+
+if [ "$RETIRED_ONLY" -eq 1 ]; then
+  found=0
+  for pair in ${RETIRED+"${RETIRED[@]}"}; do
+    if [ -e "$SKILLS_DIR/${pair%%:*}/SKILL.md" ]; then
+      refuse_retired "${pair%%:*}" "${pair#*:}"
+      found=1
+    fi
+  done
+  [ "$found" -eq 0 ] || exit 1
+  echo "OK: no retired skill folder under $SKILLS_DIR (checked ${#RETIRED[@]} name(s); nothing else was examined)"
+  exit 0
+fi
 
 command -v perl >/dev/null || { echo "ERROR: perl required" >&2; exit 2; }
 command -v awk >/dev/null || { echo "ERROR: awk required" >&2; exit 2; }
@@ -76,7 +118,7 @@ frontmatter_end() {
 # Recognising this key stopped being a pattern-matching problem and became a
 # YAML-decoding problem, and three review rounds found three different ways the
 # decoding was wrong — each one a SILENT skip that let the script exit 0 with a
-# skill still model-disabled, because a verified `ship` exemption is enough to
+# skill still model-disabled, because a verified `scc-ship` exemption is enough to
 # keep the examined-nothing guard quiet:
 #
 #   1. Matching only bare `disable-model-invocation:` missed
@@ -89,7 +131,7 @@ frontmatter_end() {
 #      in YAML, because `#` only opens a comment after whitespace — yet it
 #      normalised to `false` and read as correctly set. And an indented
 #      `disable-model-invocation: true` nested under `metadata:` satisfied the
-#      /ship exemption while the ROOT key was absent, which means merge, push
+#      /scc-ship exemption while the ROOT key was absent, which means merge, push
 #      and deploy were model-invocable and this script said they were not.
 #
 # Round three is where the approach was wrong rather than incomplete: each fix
@@ -209,6 +251,16 @@ for f in "$SKILLS_DIR"/*/SKILL.md; do
   skill="$(basename "$(dirname "$f")")"
   discovered=$((discovered + 1))
 
+  retired_to=""
+  for pair in ${RETIRED+"${RETIRED[@]}"}; do
+    [ "$skill" = "${pair%%:*}" ] && retired_to="${pair#*:}"
+  done
+  if [ -n "$retired_to" ]; then
+    refuse_retired "$skill" "$retired_to"
+    failed=1
+    continue
+  fi
+
   exempt=0
   for keep in ${KEEP_DISABLED+"${KEEP_DISABLED[@]}"}; do
     [ "$skill" = "$keep" ] && exempt=1
@@ -246,7 +298,7 @@ for f in "$SKILLS_DIR"/*/SKILL.md; do
 
   # Rule B. Every mention that is not one of the two accepted byte sequences is
   # refused. Catches indentation (a key nested under `metadata:` is a DIFFERENT
-  # key, and one such line previously satisfied the /ship exemption while the
+  # key, and one such line previously satisfied the /scc-ship exemption while the
   # root key was absent), trailing comments, `false#text` — which is the string
   # "false#text" in YAML, since `#` only opens a comment after whitespace — and
   # quoted or mismatched-quote values like "true'.
@@ -288,7 +340,7 @@ for f in "$SKILLS_DIR"/*/SKILL.md; do
     # An exemption is a CLAIM about the file, so verify it rather than trusting
     # the name. This branch used to `continue` immediately, which meant the one
     # skill the exemption exists to protect was the only skill nothing checked:
-    # if ship's flag drifted to `false`, or the key were dropped, the script
+    # if scc-ship's flag drifted to `false`, or the key were dropped, the script
     # printed "exempt" and exited 0 while merge, push, and deploy became
     # model-invocable. CodeRabbit caught it on the first run of this script.
     if [ "$(frontmatter_key_value "$f" "$end")" != "true" ]; then

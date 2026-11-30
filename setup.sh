@@ -18,6 +18,14 @@ cd "$REPO_ROOT"
 echo "=== Claude Code Template Setup ==="
 echo ""
 
+# A folder under a retired skill name (.claude/skills/ship, renamed scc-ship on
+# 2026-11-30) stops setup HERE, before anything is installed or re-vendored. The
+# assert step near the end refuses it too, but by then `specify init` has already
+# rewritten the speckit skills. Nothing is deleted for you: the folder may carry
+# local edits, so removing it is left to a person.
+"$REPO_ROOT/scripts/assert-skill-invocation.sh" --retired-only "$REPO_ROOT" || exit 1
+echo ""
+
 # Check for uv
 if ! command -v uv &>/dev/null; then
   echo "ERROR: uv is required but not installed."
@@ -52,7 +60,7 @@ backup_dir() { [ -d "$1" ] || return 0; cp -a "$1" "$2"; }
 backup_dir "$REPO_ROOT/.claude/skills/feature" "$BACKUP_DIR/feature"
 backup_dir "$REPO_ROOT/.claude/skills/review-plan" "$BACKUP_DIR/review-plan"
 backup_dir "$REPO_ROOT/.claude/skills/review-plan-v2" "$BACKUP_DIR/review-plan-v2"
-backup_dir "$REPO_ROOT/.claude/skills/ship" "$BACKUP_DIR/ship"
+backup_dir "$REPO_ROOT/.claude/skills/scc-ship" "$BACKUP_DIR/scc-ship"
 backup_dir "$REPO_ROOT/scripts" "$BACKUP_DIR/scripts"
 
 # If specify init dies mid-run, set -e would otherwise skip the restore and
@@ -63,7 +71,7 @@ restore_all() {
   for pair in "feature:.claude/skills/feature" \
               "review-plan:.claude/skills/review-plan" \
               "review-plan-v2:.claude/skills/review-plan-v2" \
-              "ship:.claude/skills/ship" \
+              "scc-ship:.claude/skills/scc-ship" \
               "scripts:scripts"; do
     src="$BACKUP_DIR/${pair%%:*}"; dest="$REPO_ROOT/${pair#*:}"
     [ -d "$src" ] || continue
@@ -112,7 +120,7 @@ restore_dir() {
 restore_dir "$BACKUP_DIR/feature" "$REPO_ROOT/.claude/skills/feature" "/feature skill"
 restore_dir "$BACKUP_DIR/review-plan" "$REPO_ROOT/.claude/skills/review-plan" "/review-plan skill"
 restore_dir "$BACKUP_DIR/review-plan-v2" "$REPO_ROOT/.claude/skills/review-plan-v2" "/review-plan-v2 skill"
-restore_dir "$BACKUP_DIR/ship" "$REPO_ROOT/.claude/skills/ship" "/ship skill"
+restore_dir "$BACKUP_DIR/scc-ship" "$REPO_ROOT/.claude/skills/scc-ship" "/scc-ship skill"
 restore_dir "$BACKUP_DIR/scripts" "$REPO_ROOT/scripts" "scripts/"
 if [ "$restore_failed" -ne 0 ]; then
   echo "ERROR: restoration failed for one or more customs — backups preserved at $BACKUP_DIR" >&2
@@ -137,10 +145,10 @@ rm -rf "$BACKUP_DIR"
 # The auto-fire concern was also aimed at the wrong lever. A skill Claude cannot
 # reach is a skill Claude will not use when it should — /review-plan-v2 is
 # exactly the one a pre-push moment ought to reach for without being summoned.
-# The concern is real for a narrow class, and the fix is per-skill: /ship stays
+# The concern is real for a narrow class, and the fix is per-skill: /scc-ship stays
 # slash-command-only because it merges PRs, pushes branches, and runs
 # promote/deploy steps, and that reason is recorded in KEEP_DISABLED in the
-# assert script AND in ship/SKILL.md's own frontmatter. One exception with a
+# assert script AND in scc-ship/SKILL.md's own frontmatter. One exception with a
 # stated reason, not a blanket rule with none.
 #
 # The verification half is kept and inverted, because it is the useful half: a

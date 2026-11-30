@@ -140,8 +140,19 @@ has_new_commit()    { [ -n "$(git -C "$TMP/fleet/$1" log --oneline "origin/main.
 # ---------------------------------------------------------------------------
 # A. A failure partway through the block is reported, and stops the push.
 # ---------------------------------------------------------------------------
-echo "A. mid-block failure (the assert step's path does not exist)"
-rm -f "$TPL/scripts/assert-skill-invocation.sh"
+echo "A. mid-block failure (the assert step fails)"
+# The stand-in passes the --retired-only pre-check and fails the full run, so the
+# failure lands INSIDE the vendoring block, which is this case's subject. Until
+# 2026-11-30 the fixture simply removed the script; the pre-check (case F) now
+# calls it before the block, so a missing script stops the repo one step earlier
+# and neither this case nor B would reach the code they exist to exercise.
+cat > "$TPL/scripts/assert-skill-invocation.sh" <<'STUB'
+#!/bin/sh
+[ "$1" = "--retired-only" ] && exit 0
+echo "stand-in assert step: failing on purpose" >&2
+exit 1
+STUB
+chmod +x "$TPL/scripts/assert-skill-invocation.sh"
 seed_repo alpha || { echo "ERROR: could not build fixture alpha" >&2; exit 2; }
 run_fleet "$TPL/scripts/fixed.sh" alpha "$TMP/a.out"
 a_status=$run_status; a_out="$(cat "$TMP/a.out")"
@@ -255,6 +266,44 @@ else
   echo "        pass against the very implementation they exist to reject."
   awk '{ print "          | " $0 }' <<<"$e_out"
 fi
+
+# ---------------------------------------------------------------------------
+# F. A leftover folder under a retired skill name stops the repo BEFORE the
+#    upgrade branch exists.
+#
+# The assert step inside the block refuses the folder as well, so `FAILED` alone
+# does not tell the two apart. What does is the repo's state afterwards: with
+# only the in-block refusal the repo is left on $FIXTURE_BRANCH. Seen red
+# 2026-11-30 with the pre-check removed from a scratch copy: "no local upgrade
+# branch was created" and "still on main" both failed.
+# ---------------------------------------------------------------------------
+echo "F. a leftover retired skill folder (.claude/skills/ship)"
+cp "$REAL/scripts/assert-skill-invocation.sh" "$TPL/scripts/assert-skill-invocation.sh"
+seed_repo zeta || { echo "ERROR: could not build fixture zeta" >&2; exit 2; }
+mkdir -p "$TMP/fleet/zeta/.claude/skills/ship"
+printf -- '---\nname: ship\ndescription: d\ndisable-model-invocation: true\n---\n\nbody\n' \
+  > "$TMP/fleet/zeta/.claude/skills/ship/SKILL.md"
+git -C "$TMP/fleet/zeta" add -A \
+  && git -C "$TMP/fleet/zeta" commit -q -m "leftover ship" \
+  && git -C "$TMP/fleet/zeta" push -q origin main \
+  || { echo "ERROR: could not build fixture zeta" >&2; exit 2; }
+run_fleet "$TPL/scripts/fixed.sh" zeta "$TMP/f.out"
+f_status=$run_status; f_out="$(cat "$TMP/f.out")"
+
+zeta_has_local_branch() { git -C "$TMP/fleet/zeta" show-ref --verify --quiet "refs/heads/$FIXTURE_BRANCH"; }
+zeta_on_main()          { [ "$(git -C "$TMP/fleet/zeta" branch --show-current)" = "main" ]; }
+zeta_clean()            { [ -z "$(git -C "$TMP/fleet/zeta" status --porcelain)" ]; }
+zeta_ship_untouched()   { grep -qxF "disable-model-invocation: true" "$TMP/fleet/zeta/.claude/skills/ship/SKILL.md"; }
+
+expect "the repo is reported FAILED by the pre-check"      contains "$f_out" "retired-skill check exited 1"
+expect "and the output names the retired folder"           contains "$f_out" "it was renamed scc-ship"
+expect "the overall exit is nonzero (was $f_status)"       status_isnt "$f_status" 0
+refute "no local upgrade branch was created"               zeta_has_local_branch
+expect "the repo is still on main"                         zeta_on_main
+expect "the worktree is clean"                             zeta_clean
+expect "the retired folder was not rewritten"              zeta_ship_untouched
+refute "origin has no $FIXTURE_BRANCH"                     remote_has_branch zeta
+contains "$f_out" "retired-skill check exited 1" || awk '{ print "          | " $0 }' <<<"$f_out"
 
 echo ""
 echo "$passed passed, $failed failed"

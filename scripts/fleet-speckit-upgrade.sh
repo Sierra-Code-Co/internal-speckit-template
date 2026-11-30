@@ -119,6 +119,19 @@ for repo in "${FLEET[@]}"; do
       echo "          may already exist and belong to another machine or person."
       failed=$((failed+1)); continue ;;
   esac
+  # A folder under a retired skill name is refused HERE, before the branch
+  # exists. The assert step inside the block below refuses it too, but only
+  # after `git checkout -b` and `specify init`, which left the repo on a new
+  # local branch with an uncommitted re-vendor. Any nonzero status stops this
+  # repo, including "the check could not run": an unanswered question is not a
+  # "no". The retired names live in that script and nowhere else.
+  retired_status=0
+  retired_out="$("$TEMPLATE/scripts/assert-skill-invocation.sh" --retired-only "$dir" 2>&1)" || retired_status=$?
+  if [ "$retired_status" -ne 0 ]; then
+    echo "  FAILED: retired-skill check exited $retired_status; nothing in this repo was changed"
+    printf '%s\n' "$retired_out" | awk '{ print "          " $0 }'
+    failed=$((failed+1)); continue
+  fi
   default=$(git -C "$dir" symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null | sed 's|origin/||')
   default="${default:-main}"
   echo "  default branch: $default"
@@ -160,7 +173,7 @@ for repo in "${FLEET[@]}"; do
     # Assert the fleet's skill-invocation state over the whole re-vendored
     # skills dir. A `specify init --force` rewrites every speckit skill from
     # upstream, so whatever the repo had here is gone and this is the step that
-    # puts it back. The desired state and the /ship exemption live in that
+    # puts it back. The desired state and the /scc-ship exemption live in that
     # script and nowhere else; this one only calls it and propagates its exit.
     #
     # It is the TEMPLATE's copy, deliberately: a fleet repo may be carrying an
