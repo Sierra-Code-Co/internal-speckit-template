@@ -428,6 +428,77 @@ else
   failed=$((failed + 1)); echo "  FAIL  the retired ship folder was rewritten (merge skill now model-invocable)"
 fi
 
+# ---------------------------------------------------------------------------
+# --retired-only: the check setup.sh and fleet-speckit-upgrade.sh run BEFORE
+# they change anything. It examines the retired names and nothing else, and it
+# never writes — so a skill carrying `true` that the full run would flip must
+# come out of it byte-identical.
+# ---------------------------------------------------------------------------
+
+# check <label> <want-exit> <want-text> <command...>; substring match, no pipeline.
+check() {
+  local label="$1" want_exit="$2" want_text="$3" out status why=""
+  shift 3
+  if out="$("$@" 2>&1)"; then status=0; else status=$?; fi
+  [ "$status" -eq "$want_exit" ] || why="exit $status, wanted $want_exit"
+  if [ -n "$want_text" ] && [ "${out#*"$want_text"}" = "$out" ]; then
+    why="${why:+$why; }output missing: $want_text"
+  fi
+  if [ -z "$why" ]; then
+    passed=$((passed + 1)); echo "  ok    $label"
+  else
+    failed=$((failed + 1)); echo "  FAIL  $label ($why)"
+    printf '%s\n' "$out" | awk '{ print "          | " $0 }'
+  fi
+}
+
+RO_CLEAN="$TMP/retired-only-clean"
+make_skill "$RO_CLEAN" "flipme" "name: flipme\ndisable-model-invocation: true"
+ro_before="$(cat "$RO_CLEAN/.claude/skills/flipme/SKILL.md")"
+check "--retired-only passes when no retired folder exists" 0 "no retired skill folder" \
+  bash "$UNDER_TEST" --retired-only "$RO_CLEAN"
+if [ "$(cat "$RO_CLEAN/.claude/skills/flipme/SKILL.md")" = "$ro_before" ]; then
+  passed=$((passed + 1)); echo "  ok    --retired-only wrote nothing (a flippable skill is unchanged)"
+else
+  failed=$((failed + 1)); echo "  FAIL  --retired-only rewrote a skill; it must never write"
+fi
+
+RO_LEFT="$TMP/retired-only-leftover"
+make_skill "$RO_LEFT" "ship" "name: ship\ndisable-model-invocation: true"
+check "--retired-only fails on a leftover ship folder" 1 "it was renamed scc-ship" \
+  bash "$UNDER_TEST" --retired-only "$RO_LEFT"
+
+# ---------------------------------------------------------------------------
+# setup.sh runs that check FIRST. `uv` and `specify` are stand-ins that leave a
+# marker, because the subject is ordering: with a retired folder present, setup
+# must stop before either is called. Without the early check setup still exits 1
+# (the assert step at the end refuses the folder), so the exit status cannot tell
+# the two apart; the markers can. Seen red 2026-11-30 with the early check
+# removed from a scratch copy: both marker assertions failed.
+# ---------------------------------------------------------------------------
+
+SETUP_SH="$HERE/../setup.sh"
+[ -f "$SETUP_SH" ] || { echo "ERROR: $SETUP_SH not found" >&2; exit 2; }
+SU="$TMP/setup-fixture"
+mkdir -p "$SU/scripts" "$SU/bin" "$SU/marks"
+cp "$SETUP_SH" "$SU/setup.sh"
+cp "$UNDER_TEST" "$SU/scripts/assert-skill-invocation.sh"
+chmod +x "$SU/scripts/assert-skill-invocation.sh"
+make_skill "$SU" "ship" "name: ship\ndisable-model-invocation: true"
+for tool in uv specify; do
+  printf '#!/bin/sh\ntouch "%s/marks/%s-called"\nexit 0\n' "$SU" "$tool" > "$SU/bin/$tool"
+  chmod +x "$SU/bin/$tool"
+done
+check "setup.sh stops on a leftover ship folder" 1 "it was renamed scc-ship" \
+  env PATH="$SU/bin:$PATH" bash "$SU/setup.sh"
+for tool in uv specify; do
+  if [ ! -e "$SU/marks/$tool-called" ]; then
+    passed=$((passed + 1)); echo "  ok    setup.sh stopped before calling $tool"
+  else
+    failed=$((failed + 1)); echo "  FAIL  setup.sh called $tool before refusing the retired folder"
+  fi
+done
+
 echo ""
 echo "$passed passed, $failed failed"
 [ "$failed" -eq 0 ]

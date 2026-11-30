@@ -38,11 +38,25 @@
 # repairs it names, one `flipped:` line per file, so a run is never silent about
 # having changed the tree.
 #
-# Usage:  scripts/assert-skill-invocation.sh [REPO_ROOT]
+# Usage:  scripts/assert-skill-invocation.sh [--retired-only] [REPO_ROOT]
 # Exit:   0 every skill asserts false in frontmatter (or is verified exempt)
-#         1 a file's frontmatter is wrong/ambiguous/absent, or no skills found
+#         1 a file's frontmatter is wrong/ambiguous/absent, a retired skill
+#           folder is present, or no skills found
 #         2 a required tool is missing
+#
+# --retired-only checks for a folder under a retired skill name and nothing
+# else, and never writes. setup.sh and fleet-speckit-upgrade.sh call it BEFORE
+# they change anything: the full run below also refuses such a folder, but both
+# callers reach it only after `specify init` has re-vendored the tree (and, in
+# the fleet script, after the upgrade branch exists), so the refusal used to
+# arrive with the repo already half-changed. CodeRabbit caught the ordering.
 set -euo pipefail
+
+RETIRED_ONLY=0
+if [ "${1:-}" = "--retired-only" ]; then
+  RETIRED_ONLY=1
+  shift
+fi
 
 REPO_ROOT="${1:-$(git rev-parse --show-toplevel)}"
 SKILLS_DIR="$REPO_ROOT/.claude/skills"
@@ -67,6 +81,25 @@ KEEP_DISABLED=(scc-ship)
 # model-invocable, under the same name as Claude Code's built-in /ship.
 # Format: "<old>:<new>".
 RETIRED=("ship:scc-ship")
+
+refuse_retired() {  # $1 old name, $2 new name
+  echo "ERROR: .claude/skills/$1 is a retired skill name; it was renamed $2." >&2
+  echo "       Left untouched. Delete the $1 folder (install $2 from the" >&2
+  echo "       template if it is missing), then re-run." >&2
+}
+
+if [ "$RETIRED_ONLY" -eq 1 ]; then
+  found=0
+  for pair in ${RETIRED+"${RETIRED[@]}"}; do
+    if [ -e "$SKILLS_DIR/${pair%%:*}/SKILL.md" ]; then
+      refuse_retired "${pair%%:*}" "${pair#*:}"
+      found=1
+    fi
+  done
+  [ "$found" -eq 0 ] || exit 1
+  echo "OK: no retired skill folder under $SKILLS_DIR (checked ${#RETIRED[@]} name(s); nothing else was examined)"
+  exit 0
+fi
 
 command -v perl >/dev/null || { echo "ERROR: perl required" >&2; exit 2; }
 command -v awk >/dev/null || { echo "ERROR: awk required" >&2; exit 2; }
@@ -223,9 +256,7 @@ for f in "$SKILLS_DIR"/*/SKILL.md; do
     [ "$skill" = "${pair%%:*}" ] && retired_to="${pair#*:}"
   done
   if [ -n "$retired_to" ]; then
-    echo "ERROR: .claude/skills/$skill is a retired skill name; it was renamed $retired_to." >&2
-    echo "       Left untouched. Delete the $skill folder (install $retired_to from the" >&2
-    echo "       template if it is missing), then re-run." >&2
+    refuse_retired "$skill" "$retired_to"
     failed=1
     continue
   fi

@@ -18,6 +18,14 @@ cd "$REPO_ROOT"
 echo "=== Claude Code Template Setup ==="
 echo ""
 
+# A folder under a retired skill name (.claude/skills/ship, renamed scc-ship on
+# 2026-11-30) stops setup HERE, before anything is installed or re-vendored. The
+# assert step near the end refuses it too, but by then `specify init` has already
+# rewritten the speckit skills. Nothing is deleted for you: the folder may carry
+# local edits, so removing it is left to a person.
+"$REPO_ROOT/scripts/assert-skill-invocation.sh" --retired-only "$REPO_ROOT" || exit 1
+echo ""
+
 # Check for uv
 if ! command -v uv &>/dev/null; then
   echo "ERROR: uv is required but not installed."
