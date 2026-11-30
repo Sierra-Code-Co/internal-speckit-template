@@ -80,4 +80,6 @@ Present findings to user. This step has repeatedly prevented bad architectural d
 
 ## Phase 6: Ship
 
-Run `/scc-ship` — the shipping mechanics (CodeRabbit-style self-review checklist, unpiped gates, PR, batched review round, merge, per-project promote/verify) live in that skill as the single source of truth. Do not inline-duplicate its steps here; if shipping behavior needs to change, change `/scc-ship`. This is not Claude Code's built-in `/ship`, which never merges and cannot be started by a skill.
+Shipping is `/scc-ship`. The shipping mechanics (CodeRabbit-style self-review checklist, unpiped gates, PR, batched review round, merge, per-project promote/verify) live in that skill as the single source of truth. Do not inline-duplicate its steps here; if shipping behavior needs to change, change `/scc-ship`.
+
+**You cannot start `/scc-ship` yourself.** It is slash-command-only (`disable-model-invocation: true`) because it merges PRs, pushes branches and runs promote/deploy steps. When implementation is done and its checks pass, stop, say the change is ready to ship, and ask the user to type `/scc-ship`. Do not carry out its steps by hand in its place, and do not reach for Claude Code's built-in `/ship`: that is a different command, which opens and watches a PR and never merges it. In a project that has made `scc-ship` model-invocable, run it directly.
