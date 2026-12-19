@@ -235,7 +235,7 @@ This template's own files are released under the [MIT License](LICENSE), Copyrig
 
 Two parts come from other projects and keep their own terms:
 
-- The rest of `.specify/` and `.claude/skills/speckit-*` are vendored from [GitHub Spec Kit](https://github.com/github/spec-kit), which is under the MIT License, Copyright GitHub, Inc. `.specify/memory/constitution.md` is mixed: it follows Spec Kit's constitution skeleton, with sections added for this template.
+- The rest of `.specify/` and `.claude/skills/speckit-*` are vendored from [GitHub Spec Kit](https://github.com/github/spec-kit), which is under the MIT License, Copyright GitHub, Inc. Its notice is in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). `.specify/memory/constitution.md` is mixed: it follows Spec Kit's constitution skeleton, with sections added for this template.
 - The `docx`, `pptx` and `xlsx` skills are not in this repository. `scripts/install_office_skills.sh` fetches them from Anthropic, and they stay under Anthropic's `LICENSE.txt` (see "Why the skills aren't vendored" above).
 
-A repository created from this template starts with a copy of this `LICENSE` file. It describes the template, not your project. If your project keeps template files, keep the copyright and permission notice that covers them with those files, for example in a `THIRD_PARTY_NOTICES.md` file. You can then replace `LICENSE` with your project's own license.
+A repository created from this template starts with a copy of this `LICENSE` file and of `THIRD_PARTY_NOTICES.md`. `LICENSE` describes the template, not your project. If your project keeps template files, keep `THIRD_PARTY_NOTICES.md`, which already holds Spec Kit's notice, and add the text of this `LICENSE` to it. You can then replace `LICENSE` with your project's own license.
