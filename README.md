@@ -231,11 +231,11 @@ Add new skills in `.claude/skills/<skill-name>/SKILL.md`. See existing skills fo
 
 ## License
 
-This template's own files are released under the [MIT License](LICENSE), Copyright (c) 2026 Sierra Code Co.
+This template's own files are released under the [MIT License](LICENSE), Copyright (c) 2026 Sierra Code Co. That includes the files under `.specify/memory/` other than `constitution.md`, which were written for this template.
 
 Two parts come from other projects and keep their own terms:
 
-- `.specify/` and `.claude/skills/speckit-*` come from [GitHub Spec Kit](https://github.com/github/spec-kit), which is under the MIT License, Copyright GitHub, Inc.
+- The rest of `.specify/` and `.claude/skills/speckit-*` are vendored from [GitHub Spec Kit](https://github.com/github/spec-kit), which is under the MIT License, Copyright GitHub, Inc. `.specify/memory/constitution.md` is mixed: it follows Spec Kit's constitution skeleton, with sections added for this template.
 - The `docx`, `pptx` and `xlsx` skills are not in this repository. `scripts/install_office_skills.sh` fetches them from Anthropic, and they stay under Anthropic's `LICENSE.txt` (see "Why the skills aren't vendored" above).
 
-A repository created from this template starts with a copy of this `LICENSE` file. It describes the template, not your project. Delete or replace it unless you mean to release the project under MIT.
+A repository created from this template starts with a copy of this `LICENSE` file. It describes the template, not your project. If your project keeps template files, keep the copyright and permission notice that covers them with those files, for example in a `THIRD_PARTY_NOTICES.md` file. You can then replace `LICENSE` with your project's own license.
