@@ -228,3 +228,14 @@ Edit the `SYSTEM_PROMPT` in `scripts/review-plan.sh` to add framework-specific r
 ### Adding Skills
 
 Add new skills in `.claude/skills/<skill-name>/SKILL.md`. See existing skills for the frontmatter format.
+
+## License
+
+This template's own files are released under the [MIT License](LICENSE), Copyright (c) 2026 Sierra Code Co.
+
+Two parts come from other projects and keep their own terms:
+
+- `.specify/` and `.claude/skills/speckit-*` come from [GitHub Spec Kit](https://github.com/github/spec-kit), which is under the MIT License, Copyright GitHub, Inc.
+- The `docx`, `pptx` and `xlsx` skills are not in this repository. `scripts/install_office_skills.sh` fetches them from Anthropic, and they stay under Anthropic's `LICENSE.txt` (see "Why the skills aren't vendored" above).
+
+A repository created from this template starts with a copy of this `LICENSE` file. It describes the template, not your project. Delete or replace it unless you mean to release the project under MIT.
