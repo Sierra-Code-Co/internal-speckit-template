@@ -228,3 +228,14 @@ Edit the `SYSTEM_PROMPT` in `scripts/review-plan.sh` to add framework-specific r
 ### Adding Skills
 
 Add new skills in `.claude/skills/<skill-name>/SKILL.md`. See existing skills for the frontmatter format.
+
+## License
+
+This template's own files are released under the [MIT License](LICENSE), Copyright (c) 2026 Sierra Code Co. That includes the files under `.specify/memory/` other than `constitution.md`, which were written for this template.
+
+Two parts come from other projects and keep their own terms:
+
+- The rest of `.specify/` and `.claude/skills/speckit-*` are vendored from [GitHub Spec Kit](https://github.com/github/spec-kit), which is under the MIT License, Copyright GitHub, Inc. Its notice is in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). `.specify/memory/constitution.md` is mixed: it follows Spec Kit's constitution skeleton, with sections added for this template.
+- The `docx`, `pptx` and `xlsx` skills are not in this repository. `scripts/install_office_skills.sh` fetches them from Anthropic, and they stay under Anthropic's `LICENSE.txt` (see "Why the skills aren't vendored" above).
+
+A repository created from this template starts with a copy of this `LICENSE` file and of `THIRD_PARTY_NOTICES.md`. `LICENSE` describes the template, not your project. If your project keeps template files, keep `THIRD_PARTY_NOTICES.md`, which already holds Spec Kit's notice, and add the text of this `LICENSE` to it. You can then replace `LICENSE` with your project's own license.
